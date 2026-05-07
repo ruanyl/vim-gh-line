@@ -159,6 +159,20 @@ func! s:testSrHtUrl(sid)
         \ 'SrHtUrl unexpected result with ssh protocol')
 endfunction
 
+func! s:testGiteaUrl(sid)
+    call s:persistedPrint('Calling testGiteaUrl')
+
+    let l:act = s:callWithSID(a:sid, 'GiteaUrl',
+        \ 'https://gitea.com/gitea/gitea-mirror.git')
+    call assert_equal('https://gitea.com/gitea/gitea-mirror', l:act,
+        \ 'GiteaUrl unexpected result with https protocol')
+
+    let l:act = s:callWithSID(a:sid, 'GiteaUrl',
+        \ 'git@gitea.com:gitea/gitea-mirror.git')
+    call assert_equal('https://gitea.com/gitea/gitea-mirror', l:act,
+        \ 'GiteaUrl unexpected result with ssh protocol')
+endfunction
+
 func! s:testGhCgitUrlPatternSubUsage(sid)
     " testGhCgitUrlPatternSubUsage verifies code that uses g:gh_cgit_url_pattern_sub
     " variable. Verify that CgitUrl() parses {pattern} and {sub} correctly and
@@ -284,6 +298,7 @@ func! s:runAllTests()
     call s:testBitBucketUrl(l:scriptID)
     call s:testGitLabUrl(l:scriptID)
     call s:testSrHtUrl(l:scriptID)
+    call s:testGiteaUrl(l:scriptID)
 
     call s:testGhCgitUrlPatternSubUsage(l:scriptID)
     call s:testGhCgitUrlPatternSubUsageErrors(l:scriptID)

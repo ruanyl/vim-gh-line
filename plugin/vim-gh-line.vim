@@ -141,6 +141,9 @@ func! s:gh_line(action, force_interactive) range
       else
           let url = s:SrHtUrl(remote_url) . action . commit . '/item/' . relative . '#' . lineRange
       endif
+    elseif s:Gitea(remote_url)
+      let lineRange = s:GiteaLineRange(a:firstline, a:lastline, lineNum)
+      let url = s:GiteaUrl(remote_url) . action . commit . relative . '#' . lineRange
     elseif s:Cgit(remote_url)
       let lineRange = s:CgitLineRange(a:firstline, a:lastline, lineNum)
       let l:commitStr = ''
@@ -151,7 +154,7 @@ func! s:gh_line(action, force_interactive) range
     else
         throw 'The remote: ' . remote_url . ' has not been recognized as belonging to ' .
             \ 'one of the supported git hosting environments: ' .
-            \ 'GitHub, GitLab, BitBucket, SourceHut, Cgit.'
+            \ 'GitHub, GitLab, BitBucket, SourceHut, Gitea, Cgit.'
     endif
     call s:gh_exec_cmd(url)
 endfun
@@ -185,6 +188,12 @@ func! s:gh_repo() range
       let url = s:GitLabUrl(remote_url)
     elseif s:SrHt(remote_url)
       let url = s:SrHtUrl(remote_url)
+    elseif s:Gitea(remote_url)
+      let url = s:GiteaUrl(remote_url)
+
+      if remote_ref != "master"
+        let url_path = "/src/branch/" . s:EscapedRemoteRef(remote_ref)
+      endif
     elseif s:Cgit(remote_url)
       let url = s:CgitUrl(remote_url)
 
@@ -228,6 +237,8 @@ func! s:Action(remote_url, action)
       return '/blame/'
     elseif s:SrHt(a:remote_url)
       return '/blame/'
+    elseif s:Gitea(a:remote_url)
+      return '/blame/commit/'
     elseif s:Cgit(a:remote_url)
       " TODO: Most Cgit frontends do not support blame functionality
       return '/blame'
@@ -241,6 +252,8 @@ func! s:Action(remote_url, action)
       return '/blob/'
     elseif s:SrHt(a:remote_url)
       return '/tree/'
+    elseif s:Gitea(a:remote_url)
+      return '/src/'
     elseif s:Cgit(a:remote_url)
       return '/tree'
     endif
@@ -273,6 +286,10 @@ endfunc
 
 func! s:SrHt(remote_url)
   return exists('g:gh_srht_domain') && match(a:remote_url, g:gh_srht_domain) >= 0 || match(a:remote_url, 'git.sr.ht') >= 0
+endfunc
+
+func! s:Gitea(remote_url)
+  return exists('g:gh_gitea_domain') && match(a:remote_url, g:gh_gitea_domain) >= 0 || match(a:remote_url, '\vgitea.com[:/]') >= 0
 endfunc
 
 func! s:Cgit(remote_url)
@@ -317,6 +334,14 @@ func! s:GitLabLineRange(firstLine, lastLine, lineNum)
 endfunc
 
 func! s:SrHtLineRange(firstLine, lastLine, lineNum)
+  if a:firstLine == a:lastLine
+    return 'L' . a:lineNum
+  else
+    return 'L' . a:firstLine . '-' . a:lastLine
+  endif
+endfunc
+
+func! s:GiteaLineRange(firstLine, lastLine, lineNum)
   if a:firstLine == a:lastLine
     return 'L' . a:lineNum
   else
@@ -401,6 +426,14 @@ func! s:GitLabUrl(remote_url)
 endfunc
 
 func! s:SrHtUrl(remote_url)
+  let l:rv = s:TransformSSHToHTTPS(a:remote_url)
+  let l:rv = s:StripNL(l:rv)
+  let l:rv = s:StripSuffix(l:rv, '.git')
+
+  return l:rv
+endfunc
+
+func! s:GiteaUrl(remote_url)
   let l:rv = s:TransformSSHToHTTPS(a:remote_url)
   let l:rv = s:StripNL(l:rv)
   let l:rv = s:StripSuffix(l:rv, '.git')
